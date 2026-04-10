@@ -1,0 +1,1331 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🌐 Enterprise Load Balancer Simulator v2</title>
+<style>
+:root {
+  --bg:#0a0e1a; --panel:#111827; --card:#1a2235; --border:#1e3a5f;
+  --accent:#00d4ff; --green:#00ff88; --red:#ff4444; --orange:#ffaa00;
+  --purple:#a855f7; --yellow:#fbbf24; --text:#e2e8f0; --muted:#64748b;
+  --success:#10b981; --danger:#ef4444; --teal:#14b8a6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',monospace;min-height:100vh;overflow-x:hidden;}
+
+/* Header */
+header{background:linear-gradient(135deg,#0d1b2e,#162032);border-bottom:2px solid var(--accent);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,212,255,0.15);}
+header h1{font-size:1.25rem;color:var(--accent);letter-spacing:2px;}
+header h1 span{color:var(--green);}
+.hstats{display:flex;gap:18px;flex-wrap:wrap;}
+.hs{text-align:center;}
+.hs-v{font-size:1.1rem;font-weight:700;color:var(--accent);}
+.hs-l{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:270px 1fr;height:calc(100vh - 62px);}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;}
+.cg{background:var(--card);border-radius:10px;padding:13px;border:1px solid var(--border);}
+.cg h3{font-size:0.68rem;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:10px;}
+label{font-size:0.76rem;color:var(--muted);display:block;margin-bottom:3px;}
+select,input[type=range]{width:100%;background:#0d1624;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:0.8rem;margin-bottom:8px;}
+input[type=range]{padding:3px 0;cursor:pointer;accent-color:var(--accent);}
+.rv{font-size:0.72rem;color:var(--accent);float:right;margin-top:-7px;margin-bottom:5px;}
+.btn{width:100%;padding:8px;border-radius:8px;border:none;cursor:pointer;font-size:0.8rem;font-weight:600;letter-spacing:.5px;transition:all .2s;margin-bottom:7px;}
+.bp{background:linear-gradient(135deg,#0066cc,#00aaff);color:#fff;}
+.bs{background:linear-gradient(135deg,#059669,#10b981);color:#fff;}
+.bd{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;}
+.bw{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;}
+.bpu{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;}
+.bt{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1);}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;}
+
+/* Main */
+.main{display:flex;flex-direction:column;overflow:hidden;}
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border);padding:0 14px;gap:3px;overflow-x:auto;}
+.tab{padding:11px 16px;font-size:0.76rem;cursor:pointer;border:none;background:transparent;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--text);}
+.tc{flex:1;overflow-y:auto;padding:14px;display:none;}
+.tc.active{display:block;}
+
+/* Server Grid */
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+.sc{background:var(--card);border-radius:12px;padding:14px;border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--green);transition:background .3s;}
+.sc.overloaded::before{background:var(--orange);}
+.sc.breached::before{background:var(--red);animation:pr 1s infinite;}
+.sc.offline::before{background:var(--muted);}
+.sc.recovering::before{background:var(--purple);animation:pp 1.5s infinite;}
+.sc.unhealthy::before{background:#f97316;animation:po 0.8s infinite;}
+@keyframes pr{0%,100%{opacity:1}50%{opacity:0.2}}
+@keyframes pp{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes po{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.sh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.sn{font-weight:700;font-size:0.87rem;}
+.sbadge{font-size:0.58rem;padding:2px 7px;border-radius:20px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.bo{background:rgba(0,255,136,.15);color:var(--green);border:1px solid var(--green);}
+.bov{background:rgba(255,170,0,.15);color:var(--orange);border:1px solid var(--orange);}
+.bb{background:rgba(255,68,68,.15);color:var(--red);border:1px solid var(--red);animation:pr 1s infinite;}
+.bof{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid var(--muted);}
+.br{background:rgba(168,85,247,.15);color:var(--purple);border:1px solid var(--purple);}
+.buh{background:rgba(249,115,22,.15);color:#f97316;border:1px solid #f97316;animation:po .8s infinite;}
+
+.ss{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}
+.sv{font-size:1rem;font-weight:700;}
+.sl{font-size:0.58rem;color:var(--muted);text-transform:uppercase;}
+.lb{margin-bottom:8px;}
+.lbl{display:flex;justify-content:space-between;font-size:0.68rem;color:var(--muted);margin-bottom:3px;}
+.lbt{height:7px;background:#0d1624;border-radius:4px;overflow:hidden;}
+.lbf{height:100%;border-radius:4px;transition:width .4s,background .4s;}
+.sa{display:flex;gap:5px;margin-top:9px;}
+.sb{flex:1;padding:4px;border-radius:5px;border:none;cursor:pointer;font-size:0.62rem;font-weight:600;transition:all .2s;}
+.sb-br{background:rgba(239,68,68,.2);color:var(--red);border:1px solid var(--red);}
+.sb-br:hover{background:var(--red);color:#fff;}
+.sb-dr{background:rgba(245,158,11,.2);color:var(--orange);border:1px solid var(--orange);}
+.sb-dr:hover{background:var(--orange);color:#fff;}
+.sb-rs{background:rgba(16,185,129,.2);color:var(--success);border:1px solid var(--success);}
+.sb-rs:hover{background:var(--success);color:#fff;}
+.sdb{font-size:0.65rem;color:var(--muted);margin-top:7px;background:#0d1624;border-radius:4px;padding:4px 7px;}
+.sdb span{color:var(--accent);font-weight:700;}
+
+/* SSL Badge */
+.ssl-badge{display:inline-flex;align-items:center;gap:4px;font-size:0.6rem;padding:2px 6px;border-radius:10px;font-weight:700;margin-top:3px;}
+.ssl-on{background:rgba(20,184,166,.15);color:var(--teal);border:1px solid var(--teal);}
+.ssl-off{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid var(--muted);}
+
+/* Health indicator */
+.hc-row{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap;}
+.hc-dot{width:10px;height:10px;border-radius:50%;font-size:0;display:inline-block;}
+
+/* Charts */
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.cc{background:var(--card);border-radius:12px;padding:14px;border:1px solid var(--border);}
+.cc h3{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+canvas{display:block;width:100%;}
+
+/* Log */
+#lc{background:#050b14;border-radius:10px;padding:12px;height:calc(100vh - 200px);overflow-y:auto;font-size:0.73rem;font-family:'Courier New',monospace;border:1px solid var(--border);}
+.le{padding:3px 0;border-bottom:1px solid #0d1624;display:flex;gap:8px;}
+.lt{color:var(--muted);min-width:70px;}
+.lg{padding:1px 5px;border-radius:4px;font-size:0.62rem;font-weight:700;min-width:76px;text-align:center;}
+.ti{background:rgba(0,212,255,.15);color:var(--accent);}
+.tw{background:rgba(255,170,0,.15);color:var(--orange);}
+.td{background:rgba(255,68,68,.15);color:var(--red);}
+.ts{background:rgba(0,255,136,.15);color:var(--green);}
+.tb{background:rgba(239,68,68,.3);color:#ff8888;}
+.tm{background:rgba(168,85,247,.2);color:var(--purple);}
+.tssl{background:rgba(20,184,166,.2);color:var(--teal);}
+.thc{background:rgba(249,115,22,.2);color:#f97316;}
+.lm{color:var(--text);flex:1;}
+
+/* Comparison */
+.cmpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px;}
+.ac{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border);}
+.ac h3{font-size:0.82rem;margin-bottom:12px;color:var(--accent);}
+.am{display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.76rem;}
+.av{font-weight:700;color:var(--green);}
+
+/* Migration */
+.mp{background:rgba(168,85,247,.08);border:1px solid var(--purple);border-radius:10px;padding:12px;margin-top:10px;}
+.mi{display:flex;align-items:center;gap:8px;padding:7px;background:#0d1624;border-radius:6px;margin-bottom:5px;font-size:0.75rem;}
+.md{width:8px;height:8px;border-radius:50%;background:var(--purple);animation:pp 1s infinite;}
+
+/* SSL Panel */
+.ssl-panel{background:rgba(20,184,166,.06);border:1px solid var(--teal);border-radius:10px;padding:14px;margin-bottom:14px;}
+.ssl-panel h3{font-size:0.7rem;color:var(--teal);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.ssl-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(20,184,166,.1);font-size:0.76rem;}
+.ssl-row:last-child{border-bottom:none;}
+
+/* Health panel */
+.hcp{background:rgba(249,115,22,.06);border:1px solid #f97316;border-radius:10px;padding:14px;margin-bottom:14px;}
+.hcp h3{font-size:0.7rem;color:#f97316;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+
+/* Notification */
+#notif{position:fixed;top:75px;right:16px;z-index:999;display:flex;flex-direction:column;gap:7px;pointer-events:none;}
+.ni{padding:11px 16px;border-radius:10px;font-size:0.8rem;font-weight:600;animation:si .3s ease,fo .5s ease 3s forwards;pointer-events:none;max-width:310px;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.ns{background:#065f46;border:1px solid var(--success);color:#6ee7b7;}
+.nd{background:#7f1d1d;border:1px solid var(--red);color:#fca5a5;}
+.nw{background:#78350f;border:1px solid var(--orange);color:#fcd34d;}
+.npu{background:#4c1d95;border:1px solid var(--purple);color:#c4b5fd;}
+.nt{background:#134e4a;border:1px solid var(--teal);color:#99f6e4;}
+@keyframes si{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fo{to{opacity:0;transform:translateX(100%)}}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:#0d1624;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* Toggle switch */
+.tog{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.tog label{margin-bottom:0;font-size:0.78rem;color:var(--text);}
+.switch{position:relative;display:inline-block;width:36px;height:20px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider-sw{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#1e3a5f;border-radius:20px;transition:.3s;}
+.slider-sw:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background:#64748b;border-radius:50%;transition:.3s;}
+input:checked + .slider-sw{background:var(--teal);}
+input:checked + .slider-sw:before{transform:translateX(16px);background:#fff;}
+</style>
+</head>
+<body>
+<div id="notif"></div>
+
+<!-- HEADER -->
+<header>
+  <h1>🌐 Enterprise <span>Load Balancer</span> v2</h1>
+  <div class="hstats">
+    <div class="hs"><div class="hs-v" id="h-req">0</div><div class="hs-l">Requests</div></div>
+    <div class="hs"><div class="hs-v" id="h-rps" style="color:var(--green)">0</div><div class="hs-l">Req/s</div></div>
+    <div class="hs"><div class="hs-v" id="h-srv" style="color:var(--orange)">0</div><div class="hs-l">Online</div></div>
+    <div class="hs"><div class="hs-v" id="h-mig" style="color:var(--purple)">0</div><div class="hs-l">Migrations</div></div>
+    <div class="hs"><div class="hs-v" id="h-ssl" style="color:var(--teal)">0%</div><div class="hs-l">HTTPS%</div></div>
+    <div class="hs"><div class="hs-v" id="h-hc" style="color:#f97316">0</div><div class="hs-l">HC Fails</div></div>
+    <div class="hs"><div class="hs-v" id="h-algo" style="color:var(--yellow);font-size:.85rem">RR</div><div class="hs-l">Algorithm</div></div>
+  </div>
+</header>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="cg">
+    <h3>⚙ Algorithm</h3>
+    <label>Strategy</label>
+    <select id="algo">
+      <option value="roundrobin">Round Robin</option>
+      <option value="leastconn">Least Connections</option>
+      <option value="weighted">Weighted Round Robin</option>
+      <option value="iphash">IP Hash</option>
+      <option value="random">Random</option>
+      <option value="leastresponse">Least Response Time</option>
+    </select>
+  </div>
+
+  <div class="cg">
+    <h3>🔒 SSL / TLS</h3>
+    <div class="tog"><label>SSL Termination at LB</label>
+      <label class="switch"><input type="checkbox" id="ssl-lb" checked><span class="slider-sw"></span></label></div>
+    <div class="tog"><label>Force HTTPS Redirect</label>
+      <label class="switch"><input type="checkbox" id="ssl-force"><span class="slider-sw"></span></label></div>
+    <div class="tog"><label>TLS 1.3 Only</label>
+      <label class="switch"><input type="checkbox" id="tls13" checked><span class="slider-sw"></span></label></div>
+    <div class="tog"><label>HSTS Header</label>
+      <label class="switch"><input type="checkbox" id="hsts"><span class="slider-sw"></span></label></div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-top:4px">Cert expires: <span style="color:var(--teal)">89 days</span></div>
+  </div>
+
+  <div class="cg">
+    <h3>🩺 Health Checks</h3>
+    <div class="tog"><label>Auto Health Checks</label>
+      <label class="switch"><input type="checkbox" id="hc-enabled" checked><span class="slider-sw"></span></label></div>
+    <label>Check Interval (s)</label>
+    <input type="range" id="hc-interval" min="2" max="20" value="5"/>
+    <div class="rv" id="hc-iv">5s</div>
+    <label>Failure Threshold</label>
+    <input type="range" id="hc-thresh" min="1" max="5" value="2"/>
+    <div class="rv" id="hc-tv">2 fails</div>
+    <label>Timeout (ms)</label>
+    <input type="range" id="hc-timeout" min="100" max="2000" value="500"/>
+    <div class="rv" id="hc-tov">500ms</div>
+    <button class="btn bt" id="btn-hc-now">🩺 Ping All Now</button>
+  </div>
+
+  <div class="cg">
+    <h3>📡 Traffic</h3>
+    <label>Request Rate</label>
+    <input type="range" id="rps" min="1" max="50" value="5"/>
+    <div class="rv" id="rps-v">5 req/s</div>
+    <label>Burst Size</label>
+    <input type="range" id="burst" min="1" max="20" value="3"/>
+    <div class="rv" id="burst-v">3</div>
+    <button class="btn bs" id="btn-start">▶ Start Traffic</button>
+    <button class="btn bd" id="btn-stop" disabled>⏹ Stop Traffic</button>
+  </div>
+
+  <div class="cg">
+    <h3>🖥 Servers</h3>
+    <label>Overload Threshold (%)</label>
+    <input type="range" id="thresh" min="50" max="95" value="80"/>
+    <div class="rv" id="thresh-v">80%</div>
+    <button class="btn bp" id="btn-add">➕ Add Server</button>
+    <button class="btn bw" id="btn-drain">🔀 Drain All</button>
+  </div>
+
+  <div class="cg">
+    <h3>⚡ Events</h3>
+    <button class="btn bd"  id="btn-breach">🔓 Breach Random Server</button>
+    <button class="btn bw"  id="btn-spike">📈 Traffic Spike</button>
+    <button class="btn bpu" id="btn-recover">🔄 Recover All</button>
+    <button class="btn bt"  id="btn-expire-cert">🔐 Expire SSL Cert</button>
+    <button class="btn bp"  id="btn-compare">📊 Run Comparison</button>
+  </div>
+
+  <div class="cg">
+    <h3>🔖 Legend</h3>
+    <div style="font-size:.7rem;line-height:2.1">
+      <div>🟢 <span style="color:var(--green)">Online</span> – Healthy</div>
+      <div>🟠 <span style="color:var(--orange)">Overloaded</span> – High load</div>
+      <div>🔴 <span style="color:var(--red)">Breached</span> – Security event</div>
+      <div>🟣 <span style="color:var(--purple)">Recovering</span> – Migrating</div>
+      <div>🟡 <span style="color:#f97316">Unhealthy</span> – HC failed</div>
+      <div>⚫ <span style="color:var(--muted)">Offline</span> – Down</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" data-tab="servers">🖥 Servers</button>
+    <button class="tab" data-tab="ssl">🔒 SSL/TLS</button>
+    <button class="tab" data-tab="health">🩺 Health</button>
+    <button class="tab" data-tab="topology">🗺 Topology</button>
+    <button class="tab" data-tab="charts">📈 Charts</button>
+    <button class="tab" data-tab="comparison">⚔ Comparison</button>
+    <button class="tab" data-tab="log">📋 Log</button>
+  </div>
+
+  <!-- SERVERS TAB -->
+  <div class="tc active" id="tab-servers">
+    <div class="sg" id="srv-grid"></div>
+    <div class="mp" id="mig-panel" style="display:none">
+      <h3 style="font-size:.72rem;color:var(--purple);margin-bottom:9px;letter-spacing:1px;">📦 ACTIVE MIGRATIONS</h3>
+      <div id="mig-list"></div>
+    </div>
+  </div>
+
+  <!-- SSL TAB -->
+  <div class="tc" id="tab-ssl">
+    <div class="ssl-panel">
+      <h3>🔒 SSL/TLS Termination Status</h3>
+      <div class="ssl-row"><span>Termination Point</span><span id="ssl-term-point" style="color:var(--teal)">Load Balancer</span></div>
+      <div class="ssl-row"><span>Protocol</span><span id="ssl-proto" style="color:var(--teal)">TLS 1.3</span></div>
+      <div class="ssl-row"><span>Certificate Status</span><span id="ssl-cert-status" style="color:var(--green)">✅ Valid (89 days)</span></div>
+      <div class="ssl-row"><span>HTTPS Traffic</span><span id="ssl-https-pct" style="color:var(--teal)">0%</span></div>
+      <div class="ssl-row"><span>HTTP Traffic (insecure)</span><span id="ssl-http-pct" style="color:var(--orange)">0%</span></div>
+      <div class="ssl-row"><span>HSTS Enabled</span><span id="ssl-hsts-status" style="color:var(--muted)">No</span></div>
+      <div class="ssl-row"><span>Force Redirect</span><span id="ssl-force-status" style="color:var(--muted)">No</span></div>
+      <div class="ssl-row"><span>Cipher Suite</span><span style="color:var(--muted);font-size:.7rem">ECDHE-RSA-AES256-GCM-SHA384</span></div>
+      <div class="ssl-row"><span>TLS Handshakes/s</span><span id="ssl-handshakes" style="color:var(--teal)">0</span></div>
+    </div>
+
+    <div class="cc" style="margin-bottom:14px">
+      <h3>🔐 Per-Server SSL State</h3>
+      <div id="ssl-server-table"></div>
+    </div>
+
+    <div class="cc">
+      <h3>📊 HTTPS vs HTTP Traffic Over Time</h3>
+      <canvas id="chart-ssl" height="140"></canvas>
+    </div>
+  </div>
+
+  <!-- HEALTH TAB -->
+  <div class="tc" id="tab-health">
+    <div class="hcp">
+      <h3>🩺 Health Check Engine</h3>
+      <div id="hc-summary" style="font-size:.78rem;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;"></div>
+      <div id="hc-server-list"></div>
+    </div>
+    <div class="cc" style="margin-top:14px">
+      <h3>📊 Health Check History (ping latency ms)</h3>
+      <canvas id="chart-hc" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- TOPOLOGY TAB -->
+  <div class="tc" id="tab-topology">
+    <canvas id="topo" height="500"></canvas>
+  </div>
+
+  <!-- CHARTS TAB -->
+  <div class="tc" id="tab-charts">
+    <div class="cg2">
+      <div class="cc" style="grid-column:1/-1"><h3>📊 Request Distribution Over Time</h3><canvas id="chart-dist" height="120"></canvas></div>
+      <div class="cc"><h3>⚡ Server Load %</h3><canvas id="chart-load" height="180"></canvas></div>
+      <div class="cc"><h3>📶 Response Time ms</h3><canvas id="chart-resp" height="180"></canvas></div>
+      <div class="cc"><h3>🎯 Request Share</h3><canvas id="chart-pie" height="180"></canvas></div>
+      <div class="cc"><h3>🔒 Security Breaches</h3><canvas id="chart-sec" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TAB -->
+  <div class="tc" id="tab-comparison">
+    <div style="margin-bottom:14px;font-size:.8rem;color:var(--muted)">Click <strong style="color:var(--accent)">📊 Run Comparison</strong> to benchmark all 6 algorithms.</div>
+    <div class="cmpg" id="cmp-grid"></div>
+    <div class="cc" id="cmp-chart-wrap" style="display:none"><h3>📊 Algorithm Comparison</h3><canvas id="chart-cmp" height="210"></canvas></div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="tc" id="tab-log">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+      <span style="font-size:.78rem;color:var(--muted)"><span id="log-cnt">0</span> events</span>
+      <button class="btn bd" style="width:auto;padding:4px 12px;margin:0" onclick="clearLog()">🗑 Clear</button>
+    </div>
+    <div id="lc"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+const S = {
+  servers:[], totalReq:0, rps:5, burst:3, threshold:80,
+  algo:'roundrobin', running:false, rrIdx:0,
+  migrations:0, activeMigs:[], secEvents:0,
+  logs:[], intervalId:null,
+  // SSL
+  sslLB:true, forceHTTPS:false, tls13:true, hsts:false,
+  httpsReqs:0, httpReqs:0, handshakes:0, certExpired:false,
+  // Health check
+  hcEnabled:true, hcInterval:5, hcThresh:2, hcTimeout:500,
+  hcFails:0, hcLastRun:null,
+  // history
+  distHist:[], sslHist:[], hcHist:[],
+};
+const COL = ['#00d4ff','#00ff88','#a855f7','#fbbf24','#f97316','#ec4899','#06b6d4','#84cc16'];
+
+// ═══════════════════════════════════════════════
+//  SERVER MODEL
+// ═══════════════════════════════════════════════
+function mkServer(idx) {
+  return {
+    id:`SRV-${String(idx).padStart(2,'0')}`, idx,
+    status:'online',
+    load:Math.random()*12, connections:0, totalReqs:0,
+    weight:Math.floor(Math.random()*3)+1,
+    responseTime:20+Math.random()*30,
+    ip:`192.168.1.${10+idx}`, port:443,
+    data:mkData(idx), dataSize:Math.floor(Math.random()*500)+100,
+    migratedData:0, color:COL[idx%COL.length],
+    cpu:Math.random()*12, memory:Math.random()*15+10,
+    uptime:0, breachAttempts:0,
+    // SSL
+    sslEnabled:true, tlsVersion:'TLS 1.3', certValid:true,
+    httpsReqs:0, httpReqs:0,
+    // Health
+    hcPassed:0, hcFailed:0, hcConsecFails:0,
+    hcStatus:'healthy', hcLatency:15+Math.random()*20,
+    hcHistory:[],
+  };
+}
+function mkData(idx) {
+  return Array.from({length:5},(_,i)=>({
+    sid:`sess-${idx}-${Math.random().toString(36).slice(2,7)}`,
+    uid:`u${Math.floor(Math.random()*9999)}`,
+    payload:`data_${Math.random().toString(36).slice(2,12)}`
+  }));
+}
+function initServers(n=4) {
+  S.servers=[]; for(let i=0;i<n;i++) S.servers.push(mkServer(i));
+}
+
+// ═══════════════════════════════════════════════
+//  ALGORITHMS
+// ═══════════════════════════════════════════════
+function pickServer(ip='') {
+  const av = S.servers.filter(s=>s.status==='online'&&s.hcStatus!=='removed');
+  if(!av.length){
+    const ov=S.servers.filter(s=>s.status==='overloaded');
+    return ov.length?ov[Math.floor(Math.random()*ov.length)]:null;
+  }
+  switch(S.algo){
+    case 'roundrobin': { const s=av[S.rrIdx%av.length]; S.rrIdx=(S.rrIdx+1)%av.length; return s; }
+    case 'leastconn':  return av.reduce((a,b)=>a.connections<b.connections?a:b);
+    case 'weighted': {
+      const pool=[]; av.forEach(s=>{for(let i=0;i<s.weight;i++)pool.push(s);});
+      return pool[Math.floor(Math.random()*pool.length)];
+    }
+    case 'iphash': {
+      const h=ip.split('.').reduce((a,o)=>a+parseInt(o||0),0);
+      return av[h%av.length];
+    }
+    case 'random': return av[Math.floor(Math.random()*av.length)];
+    case 'leastresponse': return av.reduce((a,b)=>a.responseTime<b.responseTime?a:b);
+    default: return av[0];
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  REQUEST ROUTING + SSL
+// ═══════════════════════════════════════════════
+function sendReq() {
+  const ip=`10.0.${rnd(255)}.${rnd(255)}`;
+  const isHTTPS = S.sslLB ? (Math.random()<0.92) : (Math.random()<0.45);
+
+  // Force redirect if enabled
+  if(!isHTTPS && S.forceHTTPS) {
+    S.httpReqs++; S.httpsReqs++;  // counted as redirect → HTTPS
+    S.handshakes++;
+    addLog('ssl','SSL',`HTTP→HTTPS redirect from ${ip} (301 Moved Permanently)`);
+  } else if(isHTTPS) {
+    S.httpsReqs++;
+    if(S.certExpired){addLog('warn','SSL',`⚠ Expired cert — browser warning for ${ip}`); S.httpReqs++; return;}
+    S.handshakes++;
+  } else {
+    S.httpReqs++;
+  }
+
+  const srv = pickServer(ip);
+  if(!srv){addLog('warn','ROUTER','All servers down — request dropped'); return;}
+
+  srv.connections++;
+  srv.totalReqs++;
+  isHTTPS ? srv.httpsReqs++ : srv.httpReqs++;
+  srv.load = Math.min(100, srv.load+(1.5+Math.random()*2));
+  srv.cpu  = Math.min(100, srv.cpu+(0.8+Math.random()*1.2));
+  srv.memory = Math.min(100,srv.memory+0.2);
+  srv.responseTime = 15+(srv.load*0.8)+Math.random()*20+(isHTTPS?2:0);
+  S.totalReq++;
+
+  setTimeout(()=>{
+    srv.connections=Math.max(0,srv.connections-1);
+    srv.load=Math.max(0,srv.load-(0.8+Math.random()));
+    srv.cpu=Math.max(0,srv.cpu-0.4);
+  }, 400+Math.random()*600);
+
+  checkOverload(srv);
+}
+
+function checkOverload(srv) {
+  if(srv.status==='breached'||srv.status==='offline') return;
+  if(srv.load>=S.threshold && srv.status==='online'){
+    srv.status='overloaded';
+    addLog('warn','OVERLOAD',`${srv.id} overloaded (${srv.load.toFixed(0)}%) → rerouting`);
+    notify(`⚠ ${srv.id} OVERLOADED!`,'warn');
+  }
+  if(srv.load<S.threshold-10 && srv.status==='overloaded'){
+    srv.status='online';
+    addLog('success','COOLDOWN',`${srv.id} cooled down (${srv.load.toFixed(0)}%)`);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  HEALTH CHECKS
+// ═══════════════════════════════════════════════
+let hcTimer=null;
+function scheduleHC() {
+  clearInterval(hcTimer);
+  if(!S.hcEnabled) return;
+  hcTimer=setInterval(runHealthChecks, S.hcInterval*1000);
+}
+
+function runHealthChecks() {
+  if(!S.hcEnabled) return;
+  S.hcLastRun=new Date();
+  addLog('hc','HEALTH','🩺 Running health checks on all servers...');
+  S.servers.forEach(srv=>pingServer(srv));
+  renderHealth();
+}
+
+function pingServer(srv) {
+  if(srv.status==='offline'||srv.status==='breached') {
+    srv.hcStatus='down';
+    srv.hcConsecFails++;
+    return;
+  }
+  // Simulate ping
+  const simTimeout = S.hcTimeout;
+  const latency = srv.load>80 ? simTimeout*(0.8+Math.random()*0.5) :
+                  srv.load>50 ? 30+srv.load*2+Math.random()*50 :
+                                15+Math.random()*30;
+  const passed = latency < simTimeout && srv.status!=='offline';
+
+  srv.hcLatency = latency;
+  srv.hcHistory.push({t:Date.now(),latency,passed});
+  if(srv.hcHistory.length>30) srv.hcHistory.shift();
+
+  if(passed){
+    srv.hcPassed++;
+    srv.hcConsecFails=0;
+    if(srv.hcStatus==='unhealthy'||srv.hcStatus==='removed'){
+      srv.hcStatus='healthy';
+      if(srv.status!=='breached') srv.status='online';
+      addLog('success','HEALTH',`✅ ${srv.id} health check PASSED (${latency.toFixed(0)}ms) — restored to pool`);
+      notify(`${srv.id} healthy again!`,'success');
+    } else {
+      srv.hcStatus='healthy';
+      addLog('hc','HEALTH',`✅ ${srv.id} OK — ${latency.toFixed(0)}ms`);
+    }
+  } else {
+    srv.hcFailed++;
+    srv.hcConsecFails++;
+    S.hcFails++;
+    addLog('warn','HEALTH',`❌ ${srv.id} HEALTH CHECK FAILED (${latency.toFixed(0)}ms > ${simTimeout}ms) — fails:${srv.hcConsecFails}/${S.hcThresh}`);
+    if(srv.hcConsecFails>=S.hcThresh){
+      srv.hcStatus='removed';
+      addLog('danger','HEALTH',`🚫 ${srv.id} AUTO-REMOVED from pool after ${srv.hcConsecFails} consecutive failures!`);
+      notify(`🚫 ${srv.id} removed from pool!`,'warn');
+      // Migrate data off this server
+      const target=S.servers.find(x=>x.id!==srv.id&&x.status==='online'&&x.hcStatus==='healthy');
+      if(target){ migrateData(srv,target); }
+    } else {
+      srv.hcStatus='unhealthy';
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  BREACH + MIGRATION
+// ═══════════════════════════════════════════════
+function breachSrv(srv) {
+  if(srv.status==='breached'||srv.status==='offline') return;
+  srv.status='breached'; srv.breachAttempts++; S.secEvents++;
+  srv.sslEnabled=false;  // breach kills SSL
+  addLog('danger','BREACH',`🔴 BREACH on ${srv.id} (${srv.ip}) — SSL killed, data evacuating!`);
+  notify(`🚨 ${srv.id} BREACHED!`,'danger');
+  const target=S.servers.find(s=>s.id!==srv.id&&s.status==='online');
+  if(target) migrateData(srv,target);
+  setTimeout(()=>{
+    addLog('info','ISOLATE',`${srv.id} ISOLATED — old data safe, new traffic sandboxed`);
+  },1200);
+  setTimeout(()=>{
+    const ni=S.servers.length;
+    const ns=mkServer(ni); ns.id=`SRV-${String(ni).padStart(2,'0')}*`;
+    S.servers.push(ns);
+    addLog('success','SPAWN',`✅ Replacement ${ns.id} provisioned`);
+    notify(`🟢 ${ns.id} online!`,'success');
+    renderServers();
+  },3000);
+}
+
+function migrateData(src,dst) {
+  const mid=`m${Date.now()}`;
+  S.migrations++;
+  S.activeMigs.push({id:mid,src:src.id,dst:dst.id,size:src.dataSize,progress:0});
+  addLog('migrate','MIGRATE',`📦 Migrating ${src.dataSize}MB + ${src.data.length} sessions: ${src.id}→${dst.id}`);
+  dst.data=[...dst.data,...src.data]; dst.dataSize+=src.dataSize;
+  let p=0;
+  const iv=setInterval(()=>{
+    p=Math.min(100,p+5+Math.random()*9);
+    src.migratedData=p;
+    const m=S.activeMigs.find(x=>x.id===mid);
+    if(m) m.progress=p;
+    if(p>=100){
+      clearInterval(iv);
+      S.activeMigs=S.activeMigs.filter(x=>x.id!==mid);
+      src.status='recovering'; src.data=[];
+      addLog('success','MIGRATE',`✅ Migration done: ${src.id}→${dst.id} | ${dst.data.length} sessions safe`);
+      renderMigs();
+    }
+    renderMigs();
+  },250);
+}
+
+function recoverSrv(srv) {
+  if(srv.status==='online') return;
+  if(srv.status==='breached'){
+    srv.status='recovering';
+    addLog('info','RECOVER',`${srv.id} — patching security vulnerability...`);
+    setTimeout(()=>{
+      srv.status='online'; srv.load=5; srv.cpu=5; srv.memory=10;
+      srv.breachAttempts=0; srv.sslEnabled=true;
+      srv.data=mkData(srv.idx); srv.dataSize=rnd(200)+50;
+      srv.hcConsecFails=0; srv.hcStatus='healthy';
+      addLog('success','RECOVER',`✅ ${srv.id} patched & back online with SSL restored`);
+      notify(`${srv.id} recovered!`,'success');
+      renderServers();
+    },4000);
+  } else {
+    srv.status='online'; srv.load=5; srv.cpu=5;
+    srv.hcConsecFails=0; srv.hcStatus='healthy';
+    addLog('success','RECOVER',`${srv.id} restored`);
+    renderServers();
+  }
+}
+
+function drainSrv(id) {
+  const srv=S.servers.find(s=>s.id===id); if(!srv||srv.status==='offline') return;
+  const t=S.servers.find(s=>s.id!==id&&s.status==='online');
+  if(t){t.data=[...t.data,...srv.data];t.dataSize+=srv.dataSize;srv.data=[];}
+  srv.status='offline'; srv.connections=0;
+  addLog('warn','DRAIN',`${srv.id} gracefully drained → offline`);
+  renderServers();
+}
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+function rnd(n){return Math.floor(Math.random()*n);}
+function lc(p){return p<50?'#00ff88':p<75?'#fbbf24':p<90?'#f97316':'#ef4444';}
+
+// ═══════════════════════════════════════════════
+//  RENDER — SERVERS
+// ═══════════════════════════════════════════════
+function renderServers() {
+  const g=document.getElementById('srv-grid'); g.innerHTML='';
+  S.servers.forEach(srv=>{
+    const bc={online:'bo',overloaded:'bov',breached:'bb',offline:'bof',recovering:'br',unhealthy:'buh'}[srv.status]||'bo';
+    const hcBc=srv.hcStatus==='removed'?'buh':srv.hcStatus==='unhealthy'?'buh':'';
+    const rtc=srv.responseTime<50?'var(--green)':srv.responseTime<120?'var(--orange)':'var(--red)';
+    const lcolor=lc(srv.load);
+    const card=document.createElement('div');
+    card.className=`sc ${srv.status}`;
+    card.innerHTML=`
+      <div class="sh">
+        <div>
+          <div class="sn">${srv.id}</div>
+          <div style="font-size:.62rem;color:var(--muted)">${srv.ip}:${srv.port}</div>
+          <span class="ssl-badge ${srv.sslEnabled&&!S.certExpired?'ssl-on':'ssl-off'}">${srv.sslEnabled&&!S.certExpired?'🔒 HTTPS':'⚠ HTTP'}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="sbadge ${bc}">${srv.status.toUpperCase()}</span>
+          ${srv.hcStatus!=='healthy'?`<span class="sbadge ${hcBc}" style="font-size:.55rem">HC: ${srv.hcStatus.toUpperCase()}</span>`:''}
+        </div>
+      </div>
+      <div class="ss">
+        <div class="s-stat"><div class="sv" style="color:${lcolor}">${srv.load.toFixed(0)}%</div><div class="sl">Load</div></div>
+        <div class="s-stat"><div class="sv" style="color:var(--accent)">${srv.connections}</div><div class="sl">Conn</div></div>
+        <div class="s-stat"><div class="sv" style="color:${rtc}">${srv.responseTime.toFixed(0)}ms</div><div class="sl">RT</div></div>
+        <div class="s-stat"><div class="sv" style="color:var(--purple)">${srv.totalReqs}</div><div class="sl">Reqs</div></div>
+      </div>
+      <div class="lb"><div class="lbl"><span>Load</span><span style="color:${lcolor}">${srv.load.toFixed(1)}%</span></div><div class="lbt"><div class="lbf" style="width:${srv.load}%;background:${lcolor}"></div></div></div>
+      <div class="lb"><div class="lbl"><span>Memory</span><span>${srv.memory.toFixed(1)}%</span></div><div class="lbt"><div class="lbf" style="width:${srv.memory}%;background:#a855f7"></div></div></div>
+      <div class="lb"><div class="lbl"><span>HC Latency</span><span style="color:${srv.hcLatency<200?'var(--green)':'var(--red)'}">${srv.hcLatency.toFixed(0)}ms</span></div><div class="lbt"><div class="lbf" style="width:${Math.min(100,(srv.hcLatency/S.hcTimeout)*100)}%;background:${srv.hcLatency<200?'#14b8a6':'#ef4444'}"></div></div></div>
+      <div class="sdb">
+        💾 <span>${srv.dataSize}MB</span> | 🗂 <span>${srv.data.length}</span>sess
+        | W:<span>${srv.weight}</span>
+        ${srv.breachAttempts>0?` | 🔴<span style="color:var(--red)">${srv.breachAttempts}</span>`:''}
+        ${srv.migratedData>0&&srv.migratedData<100?` | 📤<span style="color:var(--purple)">${srv.migratedData.toFixed(0)}%</span>`:''}
+      </div>
+      <div class="hc-row">
+        ${srv.hcHistory.slice(-10).map(h=>`<div class="hc-dot" style="background:${h.passed?'#00ff88':'#ef4444'}" title="${h.passed?'Pass':'Fail'} ${h.latency.toFixed(0)}ms"></div>`).join('')}
+      </div>
+      <div class="sa">
+        <button class="sb sb-br" onclick="breachById('${srv.id}')" ${srv.status==='breached'||srv.status==='offline'?'disabled':''}>🔓</button>
+        <button class="sb sb-dr" onclick="drainSrv('${srv.id}')" ${srv.status==='offline'?'disabled':''}>🔻</button>
+        <button class="sb sb-rs" onclick="recoverById('${srv.id}')" ${srv.status==='online'?'disabled':''}>♻</button>
+        <button class="sb" style="background:rgba(20,184,166,.2);color:var(--teal);border:1px solid var(--teal);flex:.5" onclick="pingById('${srv.id}')" title="Ping">🩺</button>
+      </div>`;
+    g.appendChild(card);
+  });
+}
+function breachById(id){const s=S.servers.find(x=>x.id===id);if(s)breachSrv(s);}
+function recoverById(id){const s=S.servers.find(x=>x.id===id);if(s)recoverSrv(s);}
+function pingById(id){const s=S.servers.find(x=>x.id===id);if(s){pingServer(s);renderHealth();renderServers();}}
+
+function renderMigs() {
+  const p=document.getElementById('mig-panel'),l=document.getElementById('mig-list');
+  if(!S.activeMigs.length){p.style.display='none';return;}
+  p.style.display='block';
+  l.innerHTML=S.activeMigs.map(m=>`
+    <div class="mi">
+      <div class="md"></div>
+      <span style="color:var(--red);font-weight:700">${m.src}</span>
+      <span style="color:var(--purple)">━━▶</span>
+      <span style="color:var(--green);font-weight:700">${m.dst}</span>
+      <span style="color:var(--muted);margin-left:auto">${m.size}MB</span>
+      <div style="width:75px;background:#0d1624;border-radius:4px;height:6px;margin-left:8px">
+        <div style="width:${m.progress}%;height:100%;background:var(--purple);border-radius:4px;transition:width .25s"></div>
+      </div>
+      <span style="color:var(--purple);font-size:.68rem">${m.progress.toFixed(0)}%</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER — SSL TAB
+// ═══════════════════════════════════════════════
+function renderSSL() {
+  const total=S.httpsReqs+S.httpReqs||1;
+  const hp=(S.httpsReqs/total*100).toFixed(1);
+  document.getElementById('ssl-term-point').textContent=S.sslLB?'Load Balancer':'Backend Servers';
+  document.getElementById('ssl-proto').textContent=S.tls13?'TLS 1.3':'TLS 1.2';
+  document.getElementById('ssl-cert-status').innerHTML=S.certExpired
+    ?'<span style="color:var(--red)">❌ EXPIRED</span>'
+    :'<span style="color:var(--green)">✅ Valid (89 days)</span>';
+  document.getElementById('ssl-https-pct').textContent=hp+'%';
+  document.getElementById('ssl-http-pct').textContent=(100-parseFloat(hp)).toFixed(1)+'%';
+  document.getElementById('ssl-hsts-status').textContent=S.hsts?'✅ Yes':'No';
+  document.getElementById('ssl-hsts-status').style.color=S.hsts?'var(--teal)':'var(--muted)';
+  document.getElementById('ssl-force-status').textContent=S.forceHTTPS?'✅ Yes':'No';
+  document.getElementById('ssl-force-status').style.color=S.forceHTTPS?'var(--teal)':'var(--muted)';
+  document.getElementById('ssl-handshakes').textContent=S.handshakes;
+  document.getElementById('h-ssl').textContent=hp+'%';
+
+  const t=document.getElementById('ssl-server-table');
+  t.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:.76rem">
+    <tr style="color:var(--muted);border-bottom:1px solid var(--border)">
+      <th style="text-align:left;padding:6px">Server</th><th>SSL</th><th>Protocol</th><th>HTTPS Reqs</th><th>HTTP Reqs</th><th>Cert</th>
+    </tr>
+    ${S.servers.map(s=>`<tr style="border-bottom:1px solid #0d1624">
+      <td style="padding:6px;font-weight:700">${s.id}</td>
+      <td style="text-align:center;color:${s.sslEnabled?'var(--teal)':'var(--red)'}">${s.sslEnabled?'🔒 ON':'⚠ OFF'}</td>
+      <td style="text-align:center;color:var(--muted)">${S.tls13?'TLS 1.3':'TLS 1.2'}</td>
+      <td style="text-align:center;color:var(--green)">${s.httpsReqs}</td>
+      <td style="text-align:center;color:var(--orange)">${s.httpReqs}</td>
+      <td style="text-align:center;color:${S.certExpired?'var(--red)':'var(--green)'}">${S.certExpired?'❌ Exp':'✅'}</td>
+    </tr>`).join('')}
+  </table>`;
+
+  drawSSLChart();
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER — HEALTH TAB
+// ═══════════════════════════════════════════════
+function renderHealth() {
+  const healthy=S.servers.filter(s=>s.hcStatus==='healthy').length;
+  const unhealthy=S.servers.filter(s=>s.hcStatus==='unhealthy').length;
+  const removed=S.servers.filter(s=>s.hcStatus==='removed').length;
+
+  document.getElementById('hc-summary').innerHTML=`
+    <div style="background:#0d1624;border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--green)">${healthy}</div>
+      <div style="font-size:.68rem;color:var(--muted)">HEALTHY</div>
+    </div>
+    <div style="background:#0d1624;border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:#f97316">${unhealthy}</div>
+      <div style="font-size:.68rem;color:var(--muted)">UNHEALTHY</div>
+    </div>
+    <div style="background:#0d1624;border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--red)">${removed}</div>
+      <div style="font-size:.68rem;color:var(--muted)">REMOVED</div>
+    </div>
+    <div style="background:#0d1624;border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--accent)">${S.hcFails}</div>
+      <div style="font-size:.68rem;color:var(--muted)">TOTAL FAILS</div>
+    </div>`;
+
+  document.getElementById('hc-server-list').innerHTML=S.servers.map(srv=>{
+    const sc={healthy:'var(--green)',unhealthy:'#f97316',removed:'var(--red)',down:'var(--muted)'}[srv.hcStatus]||'var(--green)';
+    const dots=srv.hcHistory.slice(-15).map(h=>`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${h.passed?'#00ff88':'#ef4444'};margin:1px" title="${h.latency.toFixed(0)}ms"></span>`).join('');
+    return `<div style="background:#0d1624;border-radius:8px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="min-width:100px">
+        <div style="font-weight:700;font-size:.84rem">${srv.id}</div>
+        <div style="font-size:.65rem;color:${sc};text-transform:uppercase">${srv.hcStatus}</div>
+      </div>
+      <div style="min-width:90px;font-size:.72rem">
+        <div>Latency: <span style="color:${srv.hcLatency<200?'var(--green)':'var(--red)'};font-weight:700">${srv.hcLatency.toFixed(0)}ms</span></div>
+        <div>Passes: <span style="color:var(--green)">${srv.hcPassed}</span> / Fails: <span style="color:var(--red)">${srv.hcFailed}</span></div>
+        <div>Consec fails: <span style="color:${srv.hcConsecFails>=S.hcThresh?'var(--red)':'var(--muted)'}">${srv.hcConsecFails}/${S.hcThresh}</span></div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:.65rem;color:var(--muted);margin-bottom:4px">HISTORY (last ${srv.hcHistory.length} checks)</div>
+        <div>${dots}</div>
+      </div>
+      <button onclick="pingById('${srv.id}')" style="background:rgba(20,184,166,.2);color:var(--teal);border:1px solid var(--teal);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:.72rem">🩺 Ping</button>
+    </div>`;
+  }).join('');
+
+  document.getElementById('h-hc').textContent=S.hcFails;
+  drawHCChart();
+}
+
+// ═══════════════════════════════════════════════
+//  TOPOLOGY
+// ═══════════════════════════════════════════════
+function drawTopo() {
+  const canvas=document.getElementById('topo'); if(!canvas) return;
+  const W=canvas.offsetWidth||800, H=500;
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#050b14'; ctx.fillRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='rgba(30,58,95,.2)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  const lbX=W/2, lbY=90;
+  // Internet
+  ctx.fillStyle='#162032'; ctx.beginPath(); ctx.ellipse(lbX,24,76,20,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#7dd3fc'; ctx.font='bold 11px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText('🌐 Internet',lbX,29);
+  arrow(ctx,lbX,44,lbX,lbY-30,'#00d4ff',S.running);
+
+  // LB Box
+  ctx.shadowColor=S.certExpired?'#ef4444':'#00d4ff'; ctx.shadowBlur=20;
+  ctx.fillStyle='#0a3060'; ctx.strokeStyle=S.certExpired?'#ef4444':'#00d4ff'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.roundRect(lbX-70,lbY-30,140,60,10); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#fff'; ctx.font='bold 13px Segoe UI';
+  ctx.fillText('⚖ Load Balancer',lbX,lbY-8);
+  ctx.fillStyle=S.certExpired?'#ef4444':'#14b8a6'; ctx.font='10px Segoe UI';
+  ctx.fillText(S.sslLB?(S.certExpired?'⚠ CERT EXPIRED':'🔒 '+( S.tls13?'TLS 1.3':'TLS 1.2')):'⚠ No SSL',lbX,lbY+8);
+  ctx.fillStyle='#64748b'; ctx.font='9px Segoe UI';
+  ctx.fillText(S.algo.toUpperCase(),lbX,lbY+22);
+
+  // Servers
+  const srvs=S.servers;
+  const spacing=(W-80)/Math.max(srvs.length,1);
+  srvs.forEach((srv,i)=>{
+    const sx=40+spacing*i+spacing/2, sy=380;
+    const lcolor={online:'#00d4ff',overloaded:'#f59e0b',breached:'#ef4444',offline:'#374151',recovering:'#a855f7'}[srv.status]||'#00d4ff';
+    const mig=S.activeMigs.find(m=>m.src===srv.id||m.dst===srv.id);
+    if(mig){
+      const oi=srvs.findIndex(x=>x.id===(mig.src===srv.id?mig.dst:mig.src));
+      if(oi>=0){
+        const ox=40+spacing*oi+spacing/2;
+        ctx.strokeStyle='#a855f7'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+        ctx.lineDashOffset=-(Date.now()/150)%24;
+        ctx.beginPath();ctx.moveTo(sx,sy-48);ctx.lineTo(ox,sy-48);ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle='#a855f7'; ctx.font='bold 10px Segoe UI'; ctx.textAlign='center';
+        ctx.fillText(`📦${mig.progress.toFixed(0)}%`,(sx+ox)/2,sy-58);
+      }
+    }
+    arrow(ctx,lbX,lbY+30,sx,sy-48,lcolor,S.running&&srv.status!=='offline');
+    // Box
+    if(srv.status==='breached'){ctx.shadowColor='#ef4444';ctx.shadowBlur=18;}
+    else if(srv.hcStatus==='removed'){ctx.shadowColor='#f97316';ctx.shadowBlur=10;}
+    else{ctx.shadowBlur=0;}
+    ctx.fillStyle=srv.status==='offline'?'#111827':'#1a2235';
+    ctx.strokeStyle=srv.hcStatus==='removed'?'#f97316':lc(srv.load); ctx.lineWidth=2;
+    ctx.beginPath(); ctx.roundRect(sx-56,sy-48,112,96,8); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur=0;
+    // SSL icon in corner
+    ctx.fillStyle=srv.sslEnabled&&!S.certExpired?'#14b8a6':'#ef4444';
+    ctx.font='11px Segoe UI'; ctx.textAlign='left';
+    ctx.fillText(srv.sslEnabled&&!S.certExpired?'🔒':'⚠',sx-52,sy-34);
+    // Load bar
+    const bw=84,bx=sx-42,by=sy+26;
+    ctx.fillStyle='#0d1624'; ctx.fillRect(bx,by,bw,6);
+    ctx.fillStyle=lc(srv.load); ctx.fillRect(bx,by,bw*(srv.load/100),6);
+    // HC dot
+    ctx.fillStyle={healthy:'#00ff88',unhealthy:'#f97316',removed:'#ef4444',down:'#374151'}[srv.hcStatus]||'#00ff88';
+    ctx.beginPath(); ctx.arc(sx+48,sy-34,5,0,Math.PI*2); ctx.fill();
+    // Text
+    ctx.fillStyle='#e2e8f0'; ctx.font='bold 11px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText(srv.id,sx,sy-24);
+    ctx.fillStyle=lcolor; ctx.font='9px Segoe UI'; ctx.fillText(srv.status.toUpperCase(),sx,sy-12);
+    ctx.fillStyle='#94a3b8'; ctx.font='9px Segoe UI';
+    ctx.fillText(`${srv.load.toFixed(0)}% | ${srv.connections}c | ${srv.responseTime.toFixed(0)}ms`,sx,sy+2);
+    ctx.fillText(`${srv.totalReqs}reqs | ${srv.dataSize}MB`,sx,sy+14);
+    ctx.fillStyle={healthy:'#00ff88',unhealthy:'#f97316',removed:'#ef4444'}[srv.hcStatus]||'#64748b';
+    ctx.fillText(`HC:${srv.hcStatus}`,sx,sy+24);
+  });
+  // Overlay
+  ctx.fillStyle='rgba(5,11,20,.75)'; ctx.fillRect(8,8,175,90);
+  [['Requests',S.totalReq,'#94a3b8'],['Algorithm',S.algo,'#94a3b8'],['Migrations',S.migrations,'#a855f7'],['Security Events',S.secEvents,'#ef4444'],['SSL Termination',S.sslLB?'LB':'None','#14b8a6'],['Cert Status',S.certExpired?'EXPIRED':'Valid',S.certExpired?'#ef4444':'#00ff88']].forEach(([k,v,c],i)=>{
+    ctx.fillStyle=c||'#94a3b8'; ctx.font='10px Segoe UI'; ctx.textAlign='left';
+    ctx.fillText(`${k}: ${v}`,16,26+i*13);
+  });
+}
+
+function arrow(ctx,x1,y1,x2,y2,color,animated) {
+  ctx.strokeStyle=color; ctx.lineWidth=2;
+  ctx.setLineDash(animated?[8,5]:[2,0]);
+  ctx.lineDashOffset=animated?(-(Date.now()/120)%26):0;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const a=Math.atan2(y2-y1,x2-x1);
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-10*Math.cos(a-.4),y2-10*Math.sin(a-.4));
+  ctx.lineTo(x2-10*Math.cos(a+.4),y2-10*Math.sin(a+.4));
+  ctx.fill();
+}
+
+// ═══════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════
+const distHist=[], sslHist=[], hcHistGlobal=[];
+
+function bar(id,labels,vals,colors,H=180) {
+  const canvas=document.getElementById(id); if(!canvas) return;
+  const W=canvas.offsetWidth||300; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  if(!vals.length) return;
+  const max=Math.max(...vals,1);
+  const bw=Math.min(36,(W-40)/vals.length-6);
+  const gap=(W-40-bw*vals.length)/(vals.length+1);
+  const ch=H-38;
+  vals.forEach((v,i)=>{
+    const x=20+gap+i*(bw+gap),bh=(v/max)*(ch-8),y=ch-bh+4;
+    const gr=ctx.createLinearGradient(0,y,0,ch);
+    gr.addColorStop(0,colors[i%colors.length]);
+    gr.addColorStop(1,colors[i%colors.length]+'22');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.roundRect(x,y,bw,bh,4); ctx.fill();
+    ctx.fillStyle='#64748b'; ctx.font='8px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText(labels[i],x+bw/2,H-5);
+    ctx.fillStyle=colors[i%colors.length]; ctx.font='bold 8px Segoe UI';
+    ctx.fillText(v.toFixed(0),x+bw/2,y-2);
+  });
+}
+
+function updateCharts() {
+  bar('chart-load',S.servers.map(s=>s.id.replace('SRV-','S')),S.servers.map(s=>s.load),S.servers.map(s=>lc(s.load)));
+  bar('chart-resp',S.servers.map(s=>s.id.replace('SRV-','S')),S.servers.map(s=>s.responseTime),S.servers.map(s=>s.responseTime<50?'#00ff88':s.responseTime<120?'#fbbf24':'#ef4444'));
+  bar('chart-sec',S.servers.map(s=>s.id.replace('SRV-','S')),S.servers.map(s=>s.breachAttempts),S.servers.map(()=>'#ef4444'));
+  drawPie();drawDist();
+}
+
+function drawPie() {
+  const canvas=document.getElementById('chart-pie'); if(!canvas) return;
+  const W=canvas.offsetWidth||300, H=180; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  const total=S.servers.reduce((s,x)=>s+x.totalReqs,0);
+  if(!total){ctx.fillStyle='#64748b';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.fillText('No data',W/2,H/2);return;}
+  const cx=W*.33,cy=H/2,r=Math.min(cx,cy)-8;
+  let start=-Math.PI/2;
+  S.servers.forEach(srv=>{
+    if(!srv.totalReqs) return;
+    const sl=(srv.totalReqs/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+sl);
+    ctx.fillStyle=srv.color;ctx.fill();
+    ctx.strokeStyle='#0a0e1a';ctx.lineWidth=2;ctx.stroke();
+    start+=sl;
+  });
+  let ly=14;
+  S.servers.forEach(srv=>{
+    if(!srv.totalReqs) return;
+    ctx.fillStyle=srv.color;ctx.fillRect(W*.68,ly,10,10);
+    ctx.fillStyle='#e2e8f0';ctx.font='9px Segoe UI';ctx.textAlign='left';
+    ctx.fillText(`${srv.id}: ${((srv.totalReqs/total)*100).toFixed(1)}%`,W*.68+14,ly+9);
+    ly+=17;
+  });
+}
+
+function drawDist() {
+  if(S.running){distHist.push(S.servers.map(s=>s.totalReqs));if(distHist.length>80)distHist.shift();}
+  const canvas=document.getElementById('chart-dist'); if(!canvas) return;
+  const W=canvas.offsetWidth||600, H=120; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  if(distHist.length<2) return;
+  const max=Math.max(...distHist.flat(),1);
+  S.servers.forEach((srv,si)=>{
+    ctx.beginPath();
+    distHist.forEach((snap,ti)=>{
+      const x=(ti/(distHist.length-1))*(W-20)+10;
+      const y=H-10-((snap[si]||0)/max)*(H-20);
+      ti===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=srv.color;ctx.lineWidth=2;ctx.stroke();
+  });
+  ctx.textAlign='left';
+  S.servers.forEach((srv,i)=>{
+    ctx.fillStyle=srv.color;ctx.fillRect(10+i*100,3,9,9);
+    ctx.fillStyle='#94a3b8';ctx.font='9px Segoe UI';ctx.fillText(srv.id,22+i*100,11);
+  });
+}
+
+function drawSSLChart() {
+  if(S.running){
+    const total=S.httpsReqs+S.httpReqs||1;
+    sslHist.push({https:(S.httpsReqs/total)*100,http:(S.httpReqs/total)*100});
+    if(sslHist.length>60) sslHist.shift();
+  }
+  const canvas=document.getElementById('chart-ssl'); if(!canvas) return;
+  const W=canvas.offsetWidth||600, H=140; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  if(sslHist.length<2) return;
+  // HTTPS line
+  ctx.beginPath();
+  sslHist.forEach((d,i)=>{
+    const x=(i/(sslHist.length-1))*(W-20)+10;
+    const y=H-10-(d.https/100)*(H-20);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#14b8a6';ctx.lineWidth=2;ctx.stroke();
+  // HTTP line
+  ctx.beginPath();
+  sslHist.forEach((d,i)=>{
+    const x=(i/(sslHist.length-1))*(W-20)+10;
+    const y=H-10-(d.http/100)*(H-20);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=2;ctx.stroke();
+  // Legend
+  ctx.fillStyle='#14b8a6';ctx.fillRect(10,3,9,9);
+  ctx.fillStyle='#94a3b8';ctx.font='9px Segoe UI';ctx.textAlign='left';ctx.fillText('HTTPS%',22,11);
+  ctx.fillStyle='#f59e0b';ctx.fillRect(90,3,9,9);
+  ctx.fillText('HTTP%',102,11);
+}
+
+function drawHCChart() {
+  if(S.running){
+    const avg=S.servers.reduce((a,s)=>a+s.hcLatency,0)/(S.servers.length||1);
+    hcHistGlobal.push(avg);
+    if(hcHistGlobal.length>60) hcHistGlobal.shift();
+  }
+  const canvas=document.getElementById('chart-hc'); if(!canvas) return;
+  const W=canvas.offsetWidth||600, H=160; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  if(hcHistGlobal.length<2) return;
+  const max=Math.max(...hcHistGlobal,S.hcTimeout);
+  // Threshold line
+  const ty=H-10-(S.hcTimeout/max)*(H-20);
+  ctx.strokeStyle='rgba(239,68,68,.4)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(10,ty);ctx.lineTo(W-10,ty);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='var(--red)';ctx.font='9px Segoe UI';ctx.textAlign='right';
+  ctx.fillText(`Timeout ${S.hcTimeout}ms`,W-12,ty-3);
+  // Latency line
+  ctx.beginPath();
+  hcHistGlobal.forEach((v,i)=>{
+    const x=(i/(hcHistGlobal.length-1))*(W-20)+10;
+    const y=H-10-(v/max)*(H-20);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#14b8a6';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#14b8a6';ctx.fillRect(10,3,9,9);
+  ctx.fillStyle='#94a3b8';ctx.font='9px Segoe UI';ctx.textAlign='left';ctx.fillText('Avg HC Latency',22,11);
+}
+
+// ═══════════════════════════════════════════════
+//  COMPARISON
+// ═══════════════════════════════════════════════
+function runCmp() {
+  const algos=['roundrobin','leastconn','weighted','iphash','random','leastresponse'];
+  const N=1000, results={};
+  algos.forEach(algo=>{
+    const loads=S.servers.map(()=>0); let ri=0;
+    for(let r=0;r<N;r++){
+      let idx=0;
+      switch(algo){
+        case 'roundrobin':idx=ri++%S.servers.length;break;
+        case 'leastconn':idx=loads.indexOf(Math.min(...loads));break;
+        case 'weighted':{const pool=[];S.servers.forEach((s,i)=>{for(let w=0;w<s.weight;w++)pool.push(i);});idx=pool[rnd(pool.length)];break;}
+        case 'iphash':idx=(r*7+3)%S.servers.length;break;
+        case 'random':idx=rnd(S.servers.length);break;
+        case 'leastresponse':{const rt=S.servers.map(s=>s.responseTime);idx=rt.indexOf(Math.min(...rt));break;}
+      }
+      loads[idx]++;
+    }
+    const avg=loads.reduce((a,b)=>a+b,0)/loads.length;
+    const std=Math.sqrt(loads.reduce((s,v)=>s+(v-avg)**2,0)/loads.length);
+    results[algo]={fairness:Math.max(0,100-(std/avg)*100),avgResp:S.servers.reduce((s,x)=>s+x.responseTime,0)/S.servers.length,std:std.toFixed(1),max:Math.max(...loads),min:Math.min(...loads)};
+  });
+  const labels={roundrobin:'Round Robin',leastconn:'Least Conn',weighted:'Weighted RR',iphash:'IP Hash',random:'Random',leastresponse:'Least Resp'};
+  const bestFair=Object.entries(results).sort((a,b)=>b[1].fairness-a[1].fairness)[0][0];
+  const bestResp=Object.entries(results).sort((a,b)=>a[1].avgResp-b[1].avgResp)[0][0];
+  document.getElementById('cmp-grid').innerHTML=Object.entries(results).map(([a,r])=>`
+    <div class="ac" style="border-color:${a===bestFair?'var(--green)':a===bestResp?'var(--accent)':'var(--border)'}">
+      <h3>${labels[a]}<br><span style="font-size:.62rem">${a===bestFair?'🏆 Best Fair':''} ${a===bestResp?'⚡ Best Resp':''}</span></h3>
+      <div class="am"><span>Avg Response</span><span class="av" style="color:${r.avgResp<60?'var(--green)':'var(--orange)'}">${r.avgResp.toFixed(0)}ms</span></div>
+      <div class="am"><span>Fairness</span><span class="av">${r.fairness.toFixed(1)}%</span></div>
+      <div class="am"><span>Std Dev</span><span class="av" style="color:var(--muted)">${r.std}</span></div>
+      <div class="am"><span>Max/Min</span><span class="av">${r.max}/${r.min}</span></div>
+      <div style="margin-top:8px;background:#0d1624;border-radius:4px;height:7px">
+        <div style="width:${r.fairness}%;height:100%;border-radius:4px;background:${r.fairness>80?'var(--green)':r.fairness>60?'var(--orange)':'var(--red)'}"></div>
+      </div>
+    </div>`).join('');
+  document.getElementById('cmp-chart-wrap').style.display='block';
+  const canvas=document.getElementById('chart-cmp'); if(!canvas) return;
+  const W=canvas.offsetWidth||600, H=210; canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  const als=Object.keys(results), ch=H-45, gw=(W-40)/als.length;
+  const mc=['#00d4ff','#00ff88','#a855f7'];
+  const ml=['Load','Fairness','Resp/2'];
+  als.forEach((a,ai)=>{
+    const r=results[a];
+    [Math.min(r.fairness,100),Math.min(r.avgResp/2,100)].forEach((v,mi)=>{
+      const x=20+ai*gw+mi*22;
+      const bh=(v/100)*(ch-10), y=ch-bh+5;
+      ctx.fillStyle=mc[mi]+'bb'; ctx.beginPath(); ctx.roundRect(x,y,18,bh,3); ctx.fill();
+      ctx.fillStyle=mc[mi]; ctx.font='bold 8px Segoe UI'; ctx.textAlign='center';
+      ctx.fillText(v.toFixed(0),x+9,y-2);
+    });
+    ctx.fillStyle='#94a3b8'; ctx.font='8px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText(a.substring(0,7),20+ai*gw+18,H-6);
+  });
+  // Switch to tab
+  document.querySelectorAll('.tab,.tc').forEach(t=>t.classList.remove('active'));
+  document.querySelector('[data-tab="comparison"]').classList.add('active');
+  document.getElementById('tab-comparison').classList.add('active');
+  addLog('success','COMPARE','Benchmark complete!');
+}
+
+// ═══════════════════════════════════════════════
+//  LOG
+// ═══════════════════════════════════════════════
+const tagCls={info:'ti',warn:'tw',danger:'td',success:'ts',breach:'tb',migrate:'tm',ssl:'tssl',hc:'thc'};
+function addLog(type,tag,msg) {
+  const t=new Date().toLocaleTimeString('en-US',{hour12:false});
+  S.logs.unshift({t,type,tag,msg});
+  if(S.logs.length>600) S.logs.pop();
+  document.getElementById('log-cnt').textContent=S.logs.length;
+  if(document.querySelector('#tab-log.active')) renderLog();
+}
+function renderLog() {
+  document.getElementById('lc').innerHTML=S.logs.slice(0,150).map(e=>`
+    <div class="le"><span class="lt">${e.t}</span><span class="lg ${tagCls[e.type]||'ti'}">${e.tag}</span><span class="lm">${e.msg}</span></div>`).join('');
+}
+function clearLog(){S.logs=[];renderLog();}
+
+// ═══════════════════════════════════════════════
+//  NOTIFY
+// ═══════════════════════════════════════════════
+function notify(msg,type='success') {
+  const a=document.getElementById('notif');
+  const el=document.createElement('div');
+  el.className=`ni n${type==='teal'?'t':type.charAt(0)}`;
+  el.textContent=msg; a.appendChild(el);
+  setTimeout(()=>el.remove(),3800);
+}
+
+// ═══════════════════════════════════════════════
+//  MAIN TICK
+// ═══════════════════════════════════════════════
+function tick() {
+  const n=Math.ceil(S.rps/10)+rnd(S.burst);
+  for(let i=0;i<n;i++) sendReq();
+  S.servers.forEach(srv=>{
+    srv.load=Math.max(0,srv.load-(0.3+Math.random()*.5));
+    srv.cpu=Math.max(0,srv.cpu-.2);
+    srv.memory=Math.max(5,srv.memory-.05);
+    srv.uptime+=.1;
+    srv.responseTime=Math.max(10,srv.responseTime+(Math.random()-.5)*4);
+  });
+  document.getElementById('h-req').textContent=S.totalReq;
+  document.getElementById('h-rps').textContent=(S.rps*S.burst*.7).toFixed(0);
+  document.getElementById('h-srv').textContent=S.servers.filter(s=>s.status==='online').length;
+  document.getElementById('h-mig').textContent=S.migrations;
+  renderMigs();
+  const at=document.querySelector('.tc.active')?.id;
+  if(at==='tab-servers') renderServers();
+  if(at==='tab-charts')  updateCharts();
+  if(at==='tab-ssl')     renderSSL();
+  if(at==='tab-health')  renderHealth();
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  initServers(4); renderServers(); drawTopo();
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tab,.tc').forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab==='topology') drawTopo();
+      if(btn.dataset.tab==='charts')   updateCharts();
+      if(btn.dataset.tab==='ssl')      renderSSL();
+      if(btn.dataset.tab==='health')   renderHealth();
+      if(btn.dataset.tab==='log')      renderLog();
+    });
+  });
+
+  // Traffic
+  document.getElementById('btn-start').addEventListener('click',()=>{
+    if(S.running) return; S.running=true;
+    S.intervalId=setInterval(tick,100);
+    scheduleHC();
+    document.getElementById('btn-start').disabled=true;
+    document.getElementById('btn-stop').disabled=false;
+    addLog('success','TRAFFIC',`Traffic started — ${S.rps} req/s | algo: ${S.algo}`);
+    notify('▶ Traffic started!','success');
+  });
+  document.getElementById('btn-stop').addEventListener('click',()=>{
+    S.running=false; clearInterval(S.intervalId); clearInterval(hcTimer);
+    document.getElementById('btn-start').disabled=false;
+    document.getElementById('btn-stop').disabled=true;
+    addLog('warn','TRAFFIC','Traffic stopped');
+    notify('⏹ Stopped','warn');
+  });
+
+  // Algorithm
+  document.getElementById('algo').addEventListener('change',e=>{
+    S.algo=e.target.value; S.rrIdx=0;
+    document.getElementById('h-algo').textContent=e.target.value.substring(0,6).toUpperCase();
+    addLog('info','ALGO',`Algorithm → ${e.target.value}`);
+  });
+
+  // SSL toggles
+  document.getElementById('ssl-lb').addEventListener('change',e=>{
+    S.sslLB=e.target.checked;
+    addLog('ssl','SSL',`SSL termination at LB: ${S.sslLB?'ENABLED':'DISABLED'}`);
+    notify(`SSL Termination ${S.sslLB?'ON':'OFF'}`,'teal');
+    S.servers.forEach(s=>s.sslEnabled=S.sslLB);
+  });
+  document.getElementById('ssl-force').addEventListener('change',e=>{
+    S.forceHTTPS=e.target.checked;
+    addLog('ssl','SSL',`Force HTTPS redirect: ${S.forceHTTPS?'ON':'OFF'}`);
+  });
+  document.getElementById('tls13').addEventListener('change',e=>{
+    S.tls13=e.target.checked;
+    addLog('ssl','SSL',`Protocol: ${S.tls13?'TLS 1.3':'TLS 1.2'}`);
+  });
+  document.getElementById('hsts').addEventListener('change',e=>{
+    S.hsts=e.target.checked;
+    addLog('ssl','SSL',`HSTS: ${S.hsts?'ENABLED':'DISABLED'}`);
+  });
+
+  // HC sliders
+  document.getElementById('hc-enabled').addEventListener('change',e=>{
+    S.hcEnabled=e.target.checked;
+    scheduleHC();
+    addLog('hc','HEALTH',`Health checks: ${S.hcEnabled?'ENABLED':'DISABLED'}`);
+  });
+  document.getElementById('hc-interval').addEventListener('input',e=>{
+    S.hcInterval=+e.target.value;
+    document.getElementById('hc-iv').textContent=e.target.value+'s';
+    if(S.running) scheduleHC();
+  });
+  document.getElementById('hc-thresh').addEventListener('input',e=>{
+    S.hcThresh=+e.target.value;
+    document.getElementById('hc-tv').textContent=e.target.value+' fails';
+  });
+  document.getElementById('hc-timeout').addEventListener('input',e=>{
+    S.hcTimeout=+e.target.value;
+    document.getElementById('hc-tov').textContent=e.target.value+'ms';
+  });
+  document.getElementById('btn-hc-now').addEventListener('click',()=>{
+    runHealthChecks();
+    notify('🩺 Health checks run!','teal');
+    document.querySelectorAll('.tab,.tc').forEach(t=>t.classList.remove('active'));
+    document.querySelector('[data-tab="health"]').classList.add('active');
+    document.getElementById('tab-health').classList.add('active');
+    renderHealth();
+  });
+
+  // Sliders
+  document.getElementById('rps').addEventListener('input',e=>{S.rps=+e.target.value;document.getElementById('rps-v').textContent=`${e.target.value} req/s`;});
+  document.getElementById('burst').addEventListener('input',e=>{S.burst=+e.target.value;document.getElementById('burst-v').textContent=e.target.value;});
+  document.getElementById('thresh').addEventListener('input',e=>{S.threshold=+e.target.value;document.getElementById('thresh-v').textContent=e.target.value+'%';});
+
+  // Server controls
+  document.getElementById('btn-add').addEventListener('click',()=>{
+    const ni=S.servers.length; S.servers.push(mkServer(ni));
+    addLog('success','SERVER',`SRV-${String(ni).padStart(2,'0')} provisioned`);
+    notify('✅ Server added!','success'); renderServers();
+  });
+  document.getElementById('btn-drain').addEventListener('click',()=>{
+    S.servers.forEach(s=>{if(s.status!=='offline'){s.load=0;s.connections=0;}});
+    addLog('warn','DRAIN','All servers drained'); notify('Drained','warn'); renderServers();
+  });
+
+  // Events
+  document.getElementById('btn-breach').addEventListener('click',()=>{
+    const ol=S.servers.filter(s=>s.status==='online'||s.status==='overloaded');
+    if(!ol.length){notify('No target','warn');return;}
+    breachSrv(ol[rnd(ol.length)]);
+  });
+  document.getElementById('btn-spike').addEventListener('click',()=>{
+    const n=Math.max(1,Math.floor(S.servers.length/2))*35;
+    for(let i=0;i<n;i++) sendReq();
+    addLog('warn','SPIKE',`Traffic spike: ${n} requests burst`);
+    notify(`📈 ${n} request spike!`,'warn');
+  });
+  document.getElementById('btn-recover').addEventListener('click',()=>{
+    S.servers.filter(s=>s.status!=='online').forEach(s=>recoverSrv(s));
+    notify('🔄 Recovery started','success');
+  });
+  document.getElementById('btn-expire-cert').addEventListener('click',()=>{
+    S.certExpired=!S.certExpired;
+    S.servers.forEach(s=>s.certValid=!S.certExpired);
+    addLog('ssl','SSL',S.certExpired?'🔐 SSL Certificate EXPIRED — all HTTPS traffic failing!':'✅ SSL Certificate renewed');
+    notify(S.certExpired?'⚠ Cert EXPIRED!':'✅ Cert Renewed',S.certExpired?'danger':'teal');
+    renderSSL();
+  });
+  document.getElementById('btn-compare').addEventListener('click',runCmp);
+
+  // Topology animation
+  setInterval(()=>{if(document.querySelector('#tab-topology.active'))drawTopo();},80);
+  setInterval(()=>{if(document.querySelector('#tab-charts.active'))updateCharts();if(document.querySelector('#tab-ssl.active'))renderSSL();if(document.querySelector('#tab-health.active'))renderHealth();},700);
+
+  addLog('success','INIT','🚀 Load Balancer v2 — SSL + Health Checks initialized');
+  addLog('ssl','SSL','🔒 SSL termination enabled at LB | TLS 1.3 | Cert valid');
+  addLog('hc','HEALTH','🩺 Health check engine armed — checking every 5s');
+  addLog('info','INFO','Press ▶ Start Traffic to begin simulation');
+});
+</script>
+</body>
+</html>
